@@ -1,0 +1,43 @@
+{
+  "lastUpdated": "2026-02-20T00:00:00Z",
+  "agents": {
+    "agent-1": { "name": "Agent One", "emoji": "🤖", "role": "Primary Agent", "color": "#6366f1" },
+    "agent-2": { "name": "Agent Two", "emoji": "🦾", "role": "Secondary Agent", "color": "#dc2626" }
+  },
+  "columns": [
+    {
+      "id": "backlog",
+      "title": "Backlog",
+      "color": "#6b7280",
+      "cards": [
+        {
+          "id": "example-task",
+          "title": "Example Task",
+          "agent": "agent-1",
+          "description": "Replace this with your own tasks. Click any card to chat with the assigned agent.",
+          "priority": "medium",
+          "tags": ["example"],
+          "created": "2026-02-20"
+        }
+      ]
+    },
+    {
+      "id": "in-progress",
+      "title": "In Progress",
+      "color": "#3b82f6",
+      "cards": []
+    },
+    {
+      "id": "waiting",
+      "title": "Waiting / Blocked",
+      "color": "#f59e0b",
+      "cards": []
+    },
+    {
+      "id": "done",
+      "title": "Done",
+      "color": "#22c55e",
+      "cards": []
+    }
+  ]
+}

@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clayton Forge — Ops Board</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+  }
+  header {
+    background: #1e293b;
+    border-bottom: 1px solid #334155;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  header h1 span { opacity: 0.5; font-weight: 400; }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header-meta {
+    font-size: 12px;
+    color: #94a3b8;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .dot-live {
+    width: 8px; height: 8px;
+    background: #22c55e;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Agent legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    padding: 10px 24px;
+    background: #1e293b;
+    border-bottom: 1px solid #334155;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .legend-title {
+    font-size: 11px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-right: 4px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #cbd5e1;
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+  .legend-item:hover { background: #334155; }
+  .legend-item.active { background: #334155; }
+  .legend-item.dimmed { opacity: 0.35; }
+  .legend-swatch {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+  }
+
+  /* Stats */
+  .stats {
+    display: flex;
+    gap: 24px;
+    padding: 10px 24px;
+    background: #1e293b;
+    border-bottom: 1px solid #334155;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    padding: 8px 24px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    background: #334155;
+    color: #f1f5f9;
+    border-color: #475569;
+  }
+
+  /* Board */
+  .board {
+    display: flex;
+    gap: 16px;
+    padding: 16px 24px;
+    overflow-x: auto;
+    min-height: calc(100vh - 160px);
+    align-items: flex-start;
+  }
+  .column {
+    min-width: 310px;
+    max-width: 350px;
+    flex: 1;
+    background: #1e293b;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 180px);
+  }
+  .column-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .column-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .column-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .column-count {
+    font-size: 12px;
+    background: #334155;
+    color: #94a3b8;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .column-cards {
+    padding: 10px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Cards — colored left border per agent */
+  .card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: default;
+    transition: border-color 0.15s, opacity 0.15s;
+    border-left: 4px solid #475569;
+  }
+  .card:hover { border-color: #475569; }
+  .card.dimmed { opacity: 0.2; }
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f1f5f9;
+    line-height: 1.3;
+  }
+  .card-priority {
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .priority-high { background: #7f1d1d; color: #fca5a5; }
+  .priority-medium { background: #78350f; color: #fcd34d; }
+  .priority-low { background: #1e3a5f; color: #93c5fd; }
+  .card-desc {
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .card-tags {
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: #334155;
+    color: #94a3b8;
+  }
+  .tag-govcon { background: #1e3a5f; color: #93c5fd; }
+  .tag-oem-outreach { background: #365314; color: #bef264; }
+  .tag-ops { background: #4a1d96; color: #c4b5fd; }
+  .tag-automated { background: #164e63; color: #67e8f9; }
+  .tag-frontend { background: #581c87; color: #e9d5ff; }
+  .tag-backend { background: #1e3a5f; color: #93c5fd; }
+  .tag-infra { background: #78350f; color: #fcd34d; }
+  .tag-feature { background: #14532d; color: #86efac; }
+  .tag-sourcing { background: #713f12; color: #fde68a; }
+  .tag-urgent { background: #7f1d1d; color: #fca5a5; }
+  .card-agent {
+    font-size: 10px;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .card-agent-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .card-due {
+    font-size: 10px;
+    color: #f59e0b;
+    font-weight: 500;
+  }
+  .card-due.overdue { color: #ef4444; font-weight: 700; }
+  .card-completed {
+    font-size: 10px;
+    color: #22c55e;
+  }
+  .empty-col {
+    font-size: 12px;
+    color: #475569;
+    text-align: center;
+    padding: 20px;
+    font-style: italic;
+  }
+  .collapse-btn {
+    font-size: 10px;
+    color: #64748b;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  .collapse-btn:hover { color: #94a3b8; }
+  .done-collapsed .column-cards { display: none; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 12px;
+    width: 520px;
+    max-width: 90vw;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: #f8fafc; }
+  .modal-agent { font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+  .agent-select {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #e2e8f0;
+    font-size: 12px;
+    padding: 2px 8px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .agent-select:focus { outline: none; border-color: #6366f1; }
+  .modal-desc { font-size: 13px; color: #cbd5e1; margin-top: 6px; line-height: 1.4; }
+  .modal-close {
+    background: none; border: none; color: #94a3b8; font-size: 20px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+  .modal-close:hover { color: #f1f5f9; }
+  .modal-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .chat-msg {
+    max-width: 85%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    position: relative;
+  }
+  .chat-msg.from-user {
+    align-self: flex-end;
+    background: #3b82f6;
+    border-bottom-right-radius: 4px;
+  }
+  .chat-msg.from-agent {
+    align-self: flex-start;
+    background: #334155;
+    border-bottom-left-radius: 4px;
+  }
+  .chat-author {
+    font-size: 10px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .from-user .chat-author { color: #bfdbfe; }
+  .from-agent .chat-author { color: #a5b4fc; }
+  .chat-text { font-size: 13px; color: #f1f5f9; line-height: 1.4; white-space: pre-wrap; }
+  .chat-time {
+    font-size: 9px;
+    color: rgba(255,255,255,0.4);
+    margin-top: 3px;
+    text-align: right;
+  }
+  .chat-empty { font-size: 12px; color: #475569; text-align: center; padding: 24px; font-style: italic; }
+  .chat-unread-dot {
+    width: 8px; height: 8px;
+    background: #3b82f6;
+    border-radius: 50%;
+    display: inline-block;
+    margin-left: 4px;
+  }
+  .modal-footer {
+    padding: 12px 20px;
+    border-top: 1px solid #334155;
+    display: flex;
+    gap: 8px;
+  }
+  .note-input {
+    flex: 1;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #e2e8f0;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: none;
+    min-height: 38px;
+    max-height: 100px;
+  }
+  .note-input:focus { outline: none; border-color: #6366f1; }
+  .note-send {
+    background: #6366f1;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .note-send:hover { background: #4f46e5; }
+  .note-send:disabled { opacity: 0.4; cursor: default; }
+  .card { cursor: pointer; }
+  .card:hover { border-color: #6366f1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏗️ Clayton Forge <span>— Ops Board</span></h1>
+  <div class="header-right">
+    <div class="header-meta">
+      <span><span class="dot-live"></span> Live</span>
+      <span id="last-updated"></span>
+    </div>
+  </div>
+</header>
+
+<div class="legend" id="legend">
+  <span class="legend-title">Agents:</span>
+</div>
+<div class="stats" id="stats-bar"></div>
+<div class="filter-bar" id="filter-bar"></div>
+<div class="board" id="board"></div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-agent" id="modal-agent"></div>
+        <div class="modal-desc" id="modal-desc"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="chat-list" id="modal-notes"></div>
+    </div>
+    <div class="modal-footer">
+      <textarea class="note-input" id="note-input" placeholder="Message the agent about this card..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendNote()}"></textarea>
+      <button class="note-send" id="note-send" onclick="sendNote()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA_URL = './board-data.json';
+let boardData = null;
+let activeFilter = 'all';
+let activeAgent = 'all';
+let doneCollapsed = true;
+
+async function loadData() {
+  try {
+    const res = await fetch(DATA_URL + '?t=' + Date.now());
+    boardData = await res.json();
+    render();
+  } catch (e) {
+    console.error('Failed to load board data:', e);
+  }
+}
+
+function render() {
+  if (!boardData) return;
+  renderLegend();
+  renderStats();
+  renderFilters();
+  renderBoard();
+  document.getElementById('last-updated').textContent =
+    'Updated: ' + new Date(boardData.lastUpdated).toLocaleString();
+}
+
+function renderLegend() {
+  const el = document.getElementById('legend');
+  const agents = boardData.agents || {};
+  el.innerHTML = '<span class="legend-title">Agents:</span>' +
+    `<div class="legend-item ${activeAgent === 'all' ? 'active' : ''}" onclick="setAgent('all')">
+      <span class="legend-swatch" style="background:linear-gradient(135deg,#6366f1,#22c55e,#f59e0b)"></span> All
+    </div>` +
+    Object.entries(agents).map(([id, a]) =>
+      `<div class="legend-item ${activeAgent === id ? 'active' : ''} ${activeAgent !== 'all' && activeAgent !== id ? 'dimmed' : ''}" onclick="setAgent('${id}')">
+        <span class="legend-swatch" style="background:${a.color}"></span>
+        ${a.emoji} ${a.name}
+      </div>`
+    ).join('');
+}
+
+function setAgent(a) {
+  activeAgent = a;
+  render();
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  render();
+}
+
+function toggleDone() {
+  doneCollapsed = !doneCollapsed;
+  render();
+}
+
+function renderStats() {
+  const all = boardData.columns.flatMap(c => c.cards);
+  const filtered = all.filter(c => matchesFilters(c));
+  const counts = {};
+  boardData.columns.forEach(c => {
+    counts[c.id] = c.cards.filter(card => matchesFilters(card)).length;
+  });
+
+  const bar = document.getElementById('stats-bar');
+  bar.innerHTML = `
+    <div class="stat"><div class="stat-value">${filtered.length}</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-value">${counts['backlog'] || 0}</div><div class="stat-label">Backlog</div></div>
+    <div class="stat"><div class="stat-value">${counts['in-progress'] || 0}</div><div class="stat-label">Active</div></div>
+    <div class="stat"><div class="stat-value">${counts['waiting'] || 0}</div><div class="stat-label">Waiting</div></div>
+    <div class="stat"><div class="stat-value">${counts['done'] || 0}</div><div class="stat-label">Done</div></div>
+  `;
+}
+
+function matchesFilters(card) {
+  if (activeAgent !== 'all' && card.agent !== activeAgent) return false;
+  if (activeFilter !== 'all' && !(card.tags || []).includes(activeFilter)) return false;
+  return true;
+}
+
+function renderFilters() {
+  const allTags = new Set();
+  boardData.columns.flatMap(c => c.cards).forEach(card => {
+    (card.tags || []).forEach(t => allTags.add(t));
+  });
+
+  const bar = document.getElementById('filter-bar');
+  bar.innerHTML = `<button class="filter-btn ${activeFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">All</button>` +
+    [...allTags].sort().map(t =>
+      `<button class="filter-btn ${activeFilter === t ? 'active' : ''}" onclick="setFilter('${t}')">${t}</button>`
+    ).join('');
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  const agents = boardData.agents || {};
+
+  boardData.columns.forEach(col => {
+    const cards = col.cards.filter(c => matchesFilters(c));
+    const isDone = col.id === 'done';
+
+    const colEl = document.createElement('div');
+    colEl.className = 'column' + (isDone && doneCollapsed ? ' done-collapsed' : '');
+    colEl.innerHTML = `
+      <div class="column-header">
+        <div class="column-title">
+          <span class="column-dot" style="background:${col.color}"></span>
+          ${col.title}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="column-count">${cards.length}</span>
+          ${isDone ? `<button class="collapse-btn" onclick="toggleDone()">${doneCollapsed ? '▸ Show' : '▾ Hide'}</button>` : ''}
+        </div>
+      </div>
+      <div class="column-cards">
+        ${cards.length === 0 ? '<div class="empty-col">Nothing here</div>' :
+          cards.map(c => renderCard(c, agents)).join('')}
+      </div>
+    `;
+    board.appendChild(colEl);
+  });
+}
+
+let currentCardId = null;
+
+function openModal(cardId) {
+  currentCardId = cardId;
+  const agents = boardData.agents || {};
+  let card = null;
+  for (const col of boardData.columns) {
+    card = col.cards.find(c => c.id === cardId);
+    if (card) break;
+  }
+  if (!card) return;
+
+  const agent = agents[card.agent] || {};
+  document.getElementById('modal-title').textContent = card.title;
+  const agentOptions = Object.entries(agents).map(([id, a]) =>
+    `<option value="${id}" ${id === card.agent ? 'selected' : ''}>${a.emoji} ${a.name}</option>`
+  ).join('');
+  document.getElementById('modal-agent').innerHTML =
+    `Assigned: <select class="agent-select" onchange="reassignCard('${card.id}', this.value)">${agentOptions}</select>
+     <span style="margin-left:8px">${card.priority || 'normal'} priority</span>`;
+  document.getElementById('modal-desc').textContent = card.description || '';
+
+  const chatList = document.getElementById('modal-notes');
+  const notes = card.notes || [];
+  if (notes.length === 0) {
+    chatList.innerHTML = '<div class="chat-empty">No messages yet. Start a conversation with the agent.</div>';
+  } else {
+    chatList.innerHTML = notes.map(n => {
+      const t = new Date(n.timestamp);
+      const timeStr = t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + ' · ' + t.toLocaleDateString();
+      const isUser = n.author === 'David';
+      return `<div class="chat-msg ${isUser ? 'from-user' : 'from-agent'}">
+        <div class="chat-author">${n.author}</div>
+        <div class="chat-text">${escapeHtml(n.text)}</div>
+        <div class="chat-time">${timeStr}</div>
+      </div>`;
+    }).join('');
+  }
+  // Scroll to bottom
+  setTimeout(() => { chatList.scrollTop = chatList.scrollHeight; }, 50);
+
+  document.getElementById('note-input').value = '';
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('note-input').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  currentCardId = null;
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+async function sendNote() {
+  const input = document.getElementById('note-input');
+  const text = input.value.trim();
+  if (!text || !currentCardId) return;
+
+  const btn = document.getElementById('note-send');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/note', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ cardId: currentCardId, text, author: 'David' })
+    });
+    if (res.ok) {
+      await loadData();
+      openModal(currentCardId);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function reassignCard(cardId, newAgent) {
+  try {
+    const res = await fetch('/api/reassign', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ cardId, agent: newAgent })
+    });
+    if (res.ok) {
+      await loadData();
+      openModal(cardId);
+    }
+  } catch(e) { console.error(e); }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function renderCard(card, agents) {
+  const agent = agents[card.agent] || {};
+  const agentColor = agent.color || '#475569';
+  const now = new Date();
+
+  let dateHtml = '';
+  if (card.completed) {
+    dateHtml = `<span class="card-completed">✓ ${card.completed}</span>`;
+  } else if (card.due) {
+    const due = new Date(card.due + 'T23:59:59');
+    const overdue = due < now;
+    const days = Math.ceil((due - now) / 86400000);
+    const label = overdue ? `${Math.abs(days)}d overdue` : days === 0 ? 'Due today' : days === 1 ? 'Tomorrow' : `${days}d left`;
+    dateHtml = `<span class="card-due ${overdue ? 'overdue' : ''}">${label}</span>`;
+  }
+
+  const msgs = card.notes || [];
+  const msgCount = msgs.length;
+  const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+  const hasUnread = lastMsg && lastMsg.author === 'David' && !lastMsg.agentSeen;
+  const chatBadge = msgCount > 0
+    ? `<span style="font-size:10px;color:#818cf8;margin-left:4px">💬${msgCount}${hasUnread ? '<span class="chat-unread-dot"></span>' : ''}</span>`
+    : '';
+
+  return `
+    <div class="card" style="border-left-color:${agentColor}" onclick="openModal('${card.id}')"
+      <div class="card-top">
+        <div class="card-title">${card.title}${chatBadge}</div>
+        ${card.priority ? `<span class="card-priority priority-${card.priority}">${card.priority}</span>` : ''}
+      </div>
+      <div class="card-desc">${card.description || ''}</div>
+      <div class="card-footer">
+        <div class="card-tags">
+          ${(card.tags || []).map(t => `<span class="tag tag-${t}">${t}</span>`).join('')}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          ${dateHtml}
+          <span class="card-agent">
+            <span class="card-agent-dot" style="background:${agentColor}"></span>
+            ${agent.emoji || ''} ${agent.name || card.agent}
+          </span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+loadData();
+setInterval(loadData, 60000);
+</script>
+</body>
+</html>
